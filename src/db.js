@@ -217,6 +217,12 @@ export function seedIfEmpty() {
     );
   }
 
+  // Ensure Meta's default test template hello_world is always available for Live Mode testing
+  db.prepare(`
+    INSERT OR IGNORE INTO templates (name, category, language, header_type, header_text, body, footer, buttons_json, status, rejection_reason)
+    VALUES ('hello_world', 'UTILITY', 'en_US', 'NONE', '', 'Welcome and congratulations!! This message demonstrates your ability to send a WhatsApp message notification from the Cloud API, hosted by Meta. Thank you for taking the time to test with us.', 'WhatsApp Business Platform sample message', '[]', 'APPROVED', '')
+  `).run();
+
   const contactCount = db.prepare('SELECT COUNT(*) as c FROM contacts').get().c;
   if (contactCount === 0) {
     const sampleContacts = [

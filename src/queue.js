@@ -54,7 +54,7 @@ export function buildCloudApiPayload(template, contact, variableMap) {
     template: {
       name: template.name,
       language: { code: template.language || 'en_US' },
-      components,
+      ...(components.length > 0 ? { components } : {}),
     },
   };
 }
@@ -336,7 +336,13 @@ async function sendSingleMessage(msgRow, settings) {
   const reqPayload = JSON.parse(msgRow.request_payload || '{}');
   const attempts = (msgRow.attempts || 0) + 1;
 
-  if (settings.mode === 'live' && settings.access_token && !settings.access_token.includes('demo_token')) {
+  if (settings.mode === 'live') {
+    if (!settings.access_token || settings.access_token.includes('demo_token') || !settings.phone_number_id) {
+      db.prepare('UPDATE campaign_messages SET status = ?, attempts = ?, error_code = ?, error_message = ? WHERE id = ?')
+        .run('FAILED', attempts, 'CONFIG_ERROR', 'Live Mode requires real Meta Access Token & Phone Number ID in Cloud API & Webhooks.', msgRow.id);
+      recomputeCampaignCounts(msgRow.campaign_id);
+      return;
+    }
     const url = `https://graph.facebook.com/${settings.api_version || 'v21.0'}/${settings.phone_number_id}/messages`;
     try {
       const resp = await fetch(url, {
